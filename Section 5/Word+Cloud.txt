@@ -1,0 +1,58 @@
+# Import
+from wordcloud import WordCloud, STOPWORDS
+import matplotlib.pyplot as plt
+from collections import Counter
+import pandas as pd
+import re
+
+# Data
+file_path = "Word Cloud.txt"
+with open(file_path, "r", encoding="utf-8") as f:
+    text = f.read()
+
+# Stopwords
+stopwords = set(STOPWORDS)
+extra_stopwords = {
+    "my", "was", "i", "very", "it", "you", "we", "they",
+    "he", "she", "your", "me", "our", "us"
+}
+stopwords |= extra_stopwords
+
+# Tokenize
+tokens = re.findall(r"[a-zA-Z']+", text.lower())
+words = [w for w in tokens if w not in stopwords and len(w) > 2]
+
+# Word cloud
+clean_text = " ".join(words)
+
+wordcloud = WordCloud(
+    width=800,
+    height=400,
+    background_color="white",
+    stopwords=stopwords,
+    collocations=False
+).generate(clean_text)
+
+plt.figure(figsize=(12, 6))
+plt.imshow(wordcloud, interpolation="bilinear")
+plt.axis("off")
+plt.title("Word Cloud")
+plt.show()
+
+# Top 8 words
+word_counts = Counter(words)
+top8 = word_counts.most_common(8)
+df_plot = pd.DataFrame(top8, columns=["Word", "Count"])
+
+
+total_top8 = df_plot["Count"].sum()
+df_plot["Percent"] = (df_plot["Count"] / total_top8 * 100).round(2)
+
+# Visual for Top 8 words
+plt.figure(figsize=(10, 5))
+plt.bar(df_plot["Word"], df_plot["Percent"])
+plt.title("Top 8 Words (%)")
+plt.xlabel("Word")
+plt.ylabel("Percentage (%)")
+plt.tight_layout()
+plt.show()

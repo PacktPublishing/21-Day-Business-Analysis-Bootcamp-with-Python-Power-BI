@@ -1,0 +1,230 @@
+# Import Libraries
+import pandas as pd
+import numpy as np
+
+# ====================================================
+# 1. Create base DataFrame with specific dates, null, and duplicate
+# ====================================================
+
+region = pd.Series([
+    "North", "South", "East", "East", "West", "North",
+    "East", "West", "South", "West", "West", "East", "East"   
+])
+
+sales = pd.Series([
+    100, 120, 110, 130, 105, 140,
+    130, 160, 115, 150, 145, 125, 125   
+])
+
+profit = pd.Series([
+    2, 10, 5, np.nan, 4, 3,             
+    2, 1, 12, 8, 6, 5, 5               
+])
+
+dates = pd.Series([
+    "2024-01-05", "2024-01-07", "2024-01-10", "2024-01-11", "2024-01-14",
+    "2024-01-20", "2024-01-25", "2024-01-28", "2024-02-01", "2024-02-05",
+    "2024-02-10", "2024-02-12", "2024-02-12"    
+])
+dates = pd.to_datetime(dates)
+
+df = pd.DataFrame({
+    "Date": dates,
+    "Region": region,
+    "Sales": sales,
+    "Profit": profit
+})
+
+print("Full DataFrame:")
+print(df)
+
+# ====================================================
+# 2. Slicing records 2 to 6
+# ====================================================
+print("\nRecords 2 to 6:")
+print(df.iloc[2:7])   # positions 2 to 6 inclusive
+
+# ====================================================
+# 3. Replace 11th value (index 10) in Region with 'East'
+# ====================================================
+df.loc[10, "Region"] = "East"
+print("\nAfter replacing 11th Region value with 'East':")
+print(df.loc[8:11])
+
+# ====================================================
+# 4. Handling missing data (isnull, fillna, dropna)
+# ====================================================
+df_na = df.copy()
+
+print("\nMissing values per column:")
+print(df_na.isnull().sum())
+
+df_filled = df_na.copy()
+df_filled["Profit"] = df_filled["Profit"].fillna(df_filled["Profit"].mean())
+print("\nAfter filling missing Profit with mean:")
+print(df_filled)
+
+df_dropped = df_na.dropna()
+print("\nAfter dropping rows with missing values:")
+print(df_dropped)
+
+# ====================================================
+# 5. Data type conversion (astype)
+# ====================================================
+print("\nData types before conversion:")
+print(df.dtypes)
+
+df["Region"] = df["Region"].astype("category")
+df["Sales"] = df["Sales"].astype("float")
+
+print("\nData types after conversion:")
+print(df.dtypes)
+
+# ====================================================
+# 6. Region abbreviations via regex + groupby
+# ====================================================
+df["Region_Abbrev"] = df["Region"].astype(str).str.replace(
+    r'^(North|South|East|West).*',
+    lambda m: m.group(1)[0],
+    regex=True
+)
+
+group_avg_abbrev = df.groupby("Region_Abbrev")[["Sales", "Profit"]].mean()
+print("\nAverage Sales & Profit by Region (abbreviated):")
+print(group_avg_abbrev)
+
+# ====================================================
+# 7. Date-based analysis: Month, DayOfWeek, summaries
+# ====================================================
+df["Month"] = df["Date"].dt.month
+df["DayOfWeek"] = df["Date"].dt.day_name()
+
+print("\nDataFrame with Date, Month, DayOfWeek:")
+print(df[["Date", "Region", "Sales", "Profit", "Month", "DayOfWeek"]])
+
+# Sales & Profit by Month
+month_summary = df.groupby("Month")[["Sales", "Profit"]].sum()
+print("\nTotal Sales & Profit by Month:")
+print(month_summary)
+
+# Average Sales & Profit by Day of Week
+dow_summary = df.groupby("DayOfWeek")[["Sales", "Profit"]].mean()
+print("\nAverage Sales & Profit by Day of Week:")
+print(dow_summary)
+
+# Example: filter a date range
+mask = (df["Date"] >= "2024-02-01") & (df["Date"] <= "2024-02-12")
+print("\nRecords between 2024-02-01 and 2024-02-12:")
+print(df.loc[mask])
+
+# ====================================================
+# 8. Filtering & conditional selection
+# ====================================================
+high_sales_high_profit = df[(df["Sales"] > 120) & (df["Profit"] > 5)]
+print("\nRows with Sales > 120 and Profit > 5:")
+print(high_sales_high_profit)
+
+# ====================================================
+# 9. Sorting
+# ====================================================
+sorted_df = df.sort_values(by=["Sales", "Profit"], ascending=[False, False])
+print("\nSorted by Sales (desc), then Profit (desc):")
+print(sorted_df[["Date", "Region", "Sales", "Profit"]])
+
+# ====================================================
+# 10. Group by Region with multiple aggregations
+# ====================================================
+group_multi = df.groupby("Region").agg({
+    "Sales": ["mean", "sum", "count"],
+    "Profit": ["mean", "sum"]
+})
+
+print("\nGroup by Region with multiple aggregations:")
+print(group_multi)
+
+# ====================================================
+# 11. Merging with a lookup table
+# ====================================================
+region_info = pd.DataFrame({
+    "Region": ["North", "South", "East", "West"],
+    "Zone": ["Cold", "Hot", "Mixed", "Mixed"],
+    "Target_Sales": [130, 125, 120, 140]
+})
+
+df_merged = pd.merge(df, region_info, on="Region", how="left")
+print("\nMerged with region_info (Zone, Target_Sales):")
+print(df_merged[["Date", "Region", "Sales", "Profit", "Zone", "Target_Sales"]])
+
+# ====================================================
+# 12. Pivot table (like Excel pivot)
+# ====================================================
+pivot = pd.pivot_table(
+    df,
+    values="Sales",
+    index="Region",
+    columns="Month",
+    aggfunc="sum"
+)
+
+print("\nPivot table: Region vs Month (sum of Sales):")
+print(pivot)
+
+# ====================================================
+# 13. Value counts / frequency analysis
+# ====================================================
+region_counts = df["Region"].value_counts()
+print("\nFrequency of each Region:")
+print(region_counts)
+
+# ====================================================
+# 14. Duplicates
+# ====================================================
+df_dup = df.copy()
+print("\nNumber of duplicate rows before drop:", df_dup.duplicated().sum())
+
+df_no_dup = df_dup.drop_duplicates()
+print("Number of duplicate rows after drop:", df_no_dup.duplicated().sum())
+
+# ====================================================
+# 15. String operations on Region
+# ====================================================
+df["Region_Upper"] = df["Region"].astype(str).str.upper()
+east_rows = df[df["Region"].astype(str).str.contains("East")]
+
+print("\nRegion and Region_Upper:")
+print(df[["Region", "Region_Upper"]])
+
+print("\nRows where Region contains 'East':")
+print(east_rows[["Date", "Region", "Sales", "Profit"]])
+
+# ====================================================
+# 16. Apply: custom Profit percentage column
+# ====================================================
+df["Profit_Pct"] = df.apply(
+    lambda row: (row["Profit"] / row["Sales"] * 100) if pd.notnull(row["Profit"]) else np.nan,
+    axis=1
+)
+
+print("\nDataFrame with Profit_Pct column:")
+print(df[["Date", "Region", "Sales", "Profit", "Profit_Pct"]])
+
+# ====================================================
+# 17. Binning / categorising Sales with cut()
+# ====================================================
+bins = [0, 110, 140, 1000]
+labels = ["Low", "Medium", "High"]
+
+df["Sales_Band"] = pd.cut(df["Sales"], bins=bins, labels=labels, include_lowest=True)
+
+print("\nDataFrame with Sales_Band:")
+print(df[["Date", "Region", "Sales", "Sales_Band"]])
+
+print("\nSales_Band distribution:")
+print(df["Sales_Band"].value_counts())
+
+# ====================================================
+# 18. Descriptive statistics
+# ====================================================
+stats = df[["Sales", "Profit"]].describe()
+print("\nDescriptive statistics for Sales and Profit:")
+print(stats)

@@ -1,0 +1,24 @@
+# Import
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# Dataset
+data = pd.read_excel('/content/TAT.xlsx')
+df = pd.DataFrame(data)
+
+# Basic overview
+print(df.head())
+print(df.tail())
+print("\nSummary Statistics:\n", df.describe().round(2))
+
+# Key metrics
+print("\nMean TAT:", round(df["TAT"].mean(), 2))
+print("Median TAT:", round(df["TAT"].median(), 2))
+print("Std Dev TAT:", round(df["TAT"].std(), 2))
+
+# Visualization
+plt.hist(df["TAT"], bins=8)
+plt.title("TAT Distribution (Histogram)")
+plt.xlabel("TAT (Hours)")
+plt.ylabel("Frequency")
+plt.show()

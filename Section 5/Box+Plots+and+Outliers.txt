@@ -1,0 +1,24 @@
+# Libraries
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# Dataset & Dataframe
+data = pd.read_excel('/content/TAT2.xlsx')
+df = pd.DataFrame(data)
+
+# Visuals
+plt.boxplot(df["TAT"])
+plt.title("TAT Outlier Detection (Box Plot)")
+plt.ylabel("TAT (Hours)")
+plt.show()
+
+# Outlier Info
+Q1 = df["TAT"].quantile(0.25)
+Q3 = df["TAT"].quantile(0.75)
+
+IQR = Q3 - Q1
+lower_bound = Q1 - 1.5 * IQR
+upper_bound = Q3 + 1.5 * IQR
+outliers = df[(df["TAT"] < lower_bound) | (df["TAT"] > upper_bound)]
+
+print("Outliers found:\n", outliers)
